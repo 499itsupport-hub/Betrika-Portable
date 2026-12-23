@@ -1,6 +1,6 @@
 # Свой сервер Betrika на Docker
 
-[Вернуться к клиенту Windows](README.md) · [Скачать EXE](https://github.com/499itsupport-hub/Betrika-Portable/releases/tag/v6.0.0)
+[Вернуться к клиенту Windows](README.md) · [Скачать EXE](https://github.com/499itsupport-hub/Betrika-Portable/releases/tag/v6.3.0)
 
 Для первой проверки достаточно пройти шаги 1–5. Вы получите файл с Windows на VPS и отправите ответ. Шаг 6 нужен только для подключения к собственной сети.
 
@@ -36,7 +36,7 @@ sudo ss -ltnp '( sport = :80 or sport = :443 )'
 
 ## 2. Скачайте проект и запустите контейнеры
 
-Серверные файлы находятся в ветке main. В исходниках старого тега v6.0.0 их нет. Для Windows подходит EXE из этого релиза.
+Серверные файлы включены в исходники v6.3.0. Для повторяемой установки используйте этот тег.
 
 ```bash
 git clone --branch main https://github.com/499itsupport-hub/Betrika-Portable.git
@@ -76,7 +76,7 @@ docker compose exec -T fleet python /fleet.py list
 
 ## 4. Подключите Windows
 
-Положите рядом с Lite или Full файл **betrika.ini** в UTF-8. Проверьте расширение и замените оба домена. Путь /fleet нужен только во второй строке.
+Положите рядом с Betrika-Portable-6.3-GUI.exe файл **betrika.ini** в UTF-8. Проверьте расширение и замените оба домена. Путь /fleet нужен только во второй строке.
 
 ```ini
 headscale=https://vpn.example.org
@@ -84,14 +84,7 @@ fleet=https://support.example.org/fleet
 model=gpt-4.1-mini
 ```
 
-Откройте PowerShell в папке с EXE. Для Full замените Lite на Full.
-
-```powershell
-.\Betrika-Portable-6.0-Lite.exe --health
-.\Betrika-Portable-6.0-Lite.exe
-```
-
-После HTTPS health 200 запустите сеанс клавишей **Enter**, проверьте адрес и подтвердите отправку имени ПК. Оставьте окно открытым. Передайте имя и восемь цифр доверенному администратору по отдельному каналу.
+Запустите EXE и нажмите **Меню консоли**. Для запуска сеанса Fleet нажмите **Enter**, проверьте адрес и подтвердите отправку имени ПК. Оставьте окно открытым. Передайте имя и восемь цифр доверенному администратору по отдельному каналу.
 
 ## 5. Подтвердите сеанс и проверьте файлы
 

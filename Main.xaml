@@ -1,0 +1,56 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Betrika Portable 6.3" Width="866" Height="696" MinWidth="814" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#F3F6FA" FontFamily="Segoe UI" Foreground="#192D46" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Background" Value="#EDF2F9"/><Setter Property="Foreground" Value="#234B7A"/><Setter Property="Padding" Value="12,7"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="13"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Box" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".6"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<DockPanel Background="#F3F6FA">
+<Border DockPanel.Dock="Top" Background="#102741" Padding="25,14"><DockPanel>
+<Button x:Name="Refresh" DockPanel.Dock="Right" Content="Обновить" Foreground="White" Background="#294765" Width="106"/>
+<Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="#56E3C5"><TextBlock FontSize="22" FontWeight="Bold" Text="B" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<StackPanel Orientation="Horizontal" Margin="12,0,0,0"><TextBlock Text="Betrika Portable" Foreground="White" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/><TextBlock Text="6.3   /   GUI" FontSize="12" Margin="12,3,0,0" Foreground="#B4C7DC" VerticalAlignment="Center"/></StackPanel>
+</DockPanel></Border>
+<Border DockPanel.Dock="Bottom" Background="#E7EDF5" Padding="25,9"><DockPanel><TextBlock x:Name="Stamp" DockPanel.Dock="Right" FontSize="12" Foreground="#445E79"/><TextBlock Text="Автообновление каждые 5 секунд" FontSize="12" Foreground="#445E79"/></DockPanel></Border>
+<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="24,12">
+<Border Background="White" CornerRadius="13" Padding="20,14"><Grid>
+<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
+<StackPanel><StackPanel Orientation="Horizontal"><TextBlock x:Name="Machine" FontWeight="SemiBold" FontSize="23" TextTrimming="CharacterEllipsis" MaxWidth="312"/><Border x:Name="Chip" CornerRadius="12" Background="#DAF7EE" Margin="14,0,0,0" Padding="11,4" VerticalAlignment="Center"><TextBlock x:Name="Count" FontSize="12" FontWeight="SemiBold"/></Border></StackPanel>
+<TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="#50667E" Margin="0,5,12,0" FontSize="13"/></StackPanel>
+<Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="#DFE6EF" Padding="20,0,0,0"><DockPanel VerticalAlignment="Center"><Button DockPanel.Dock="Right" x:Name="CopyIP" Content="&#xE8C8;" FontFamily="Segoe MDL2 Assets" ToolTip="Скопировать VPN-адрес" FontSize="15" Height="34" Width="40"/>
+<StackPanel><TextBlock Text="VPN-адрес этого ПК" Foreground="#546A81" FontSize="12"/><TextBlock x:Name="IP" FontWeight="SemiBold" FontSize="20"/></StackPanel></DockPanel></Border></Grid></Border>
+<TextBlock Text="Компоненты и службы" FontSize="18" FontWeight="SemiBold" Margin="1,12,0,8"/>
+<Border Background="White" CornerRadius="12"><StackPanel>
+<Grid Margin="18,10,18,10" TextElement.FontSize="12" TextElement.Foreground="#526781" TextElement.FontWeight="SemiBold"><TextBlock Text="Компонент"/><TextBlock Margin="244,0,0,0" Text="Установка"/><TextBlock Margin="400,0,0,0" Text="Состояние"/><TextBlock HorizontalAlignment="Right" Width="136" TextAlignment="Center" Text="Действие"/></Grid>
+<Border BorderBrush="#E7EBF0" BorderThickness="0,1,0,0" Padding="18,10"><Grid>
+<Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="198"/><ColumnDefinition Width="156"/><ColumnDefinition Width="*"/><ColumnDefinition Width="136"/></Grid.ColumnDefinitions>
+<Border Width="36" Height="36" CornerRadius="10" Background="#EEF2FB" HorizontalAlignment="Left"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#335CA4"/></Border>
+<StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" FontSize="15" Text="Tailscale"/><TextBlock Foreground="#61748A" FontSize="12" Text="VPN"/></StackPanel>
+<TextBlock Grid.Column="2" x:Name="VpnInstall" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" x:Name="VpnState"/><TextBlock Foreground="#63738A" FontSize="12" x:Name="VpnMode"/></StackPanel>
+<Button Grid.Column="4" x:Name="VpnAct" Height="33" VerticalAlignment="Center"/></Grid></Border>
+<Border BorderBrush="#E7EBF0" BorderThickness="0,1,0,0" Padding="18,10"><Grid>
+<Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="198"/><ColumnDefinition Width="156"/><ColumnDefinition Width="*"/><ColumnDefinition Width="136"/></Grid.ColumnDefinitions>
+<Border Width="36" Height="36" CornerRadius="10" Background="#EEF2FB" HorizontalAlignment="Left"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#335CA4"/></Border>
+<StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" FontSize="15" Text="OpenSSH Server"/><TextBlock Foreground="#61748A" FontSize="12" Text="Приём подключений"/></StackPanel>
+<TextBlock Grid.Column="2" x:Name="ServerInstall" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" x:Name="ServerState"/><TextBlock Foreground="#63738A" FontSize="12" x:Name="ServerMode"/></StackPanel>
+<Button Grid.Column="4" x:Name="ServerAct" Height="33" VerticalAlignment="Center"/></Grid></Border>
+<Border BorderBrush="#E7EBF0" BorderThickness="0,1,0,0" Padding="18,10"><Grid>
+<Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="198"/><ColumnDefinition Width="156"/><ColumnDefinition Width="*"/><ColumnDefinition Width="136"/></Grid.ColumnDefinitions>
+<Border Width="36" Height="36" CornerRadius="10" Background="#EEF2FB" HorizontalAlignment="Left"><TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#335CA4"/></Border>
+<StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" FontSize="15" Text="OpenSSH Client"/><TextBlock Foreground="#61748A" FontSize="12" Text="Вход с этого ПК"/></StackPanel>
+<TextBlock Grid.Column="2" x:Name="ClientInstall" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" x:Name="ClientState"/><TextBlock Foreground="#63738A" FontSize="12" x:Name="ClientMode"/></StackPanel>
+<Button Grid.Column="4" x:Name="ClientAct" Height="33" VerticalAlignment="Center"/></Grid></Border>
+<Border BorderBrush="#E7EBF0" BorderThickness="0,1,0,0" Padding="18,10"><Grid>
+<Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="198"/><ColumnDefinition Width="156"/><ColumnDefinition Width="*"/><ColumnDefinition Width="136"/></Grid.ColumnDefinitions>
+<Border Width="36" Height="36" CornerRadius="10" Background="#EEF2FB" HorizontalAlignment="Left"><TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#335CA4"/></Border>
+<StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" FontSize="15" Text="Windows PowerShell"/><TextBlock Foreground="#61748A" FontSize="12" Text="Локальная оболочка"/></StackPanel>
+<TextBlock Grid.Column="2" x:Name="PSInstall" VerticalAlignment="Center"/>
+<StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" x:Name="PSState"/><TextBlock Foreground="#63738A" FontSize="12" x:Name="PSMode"/></StackPanel>
+<Button Grid.Column="4" x:Name="PSAct" Height="33" VerticalAlignment="Center"/></Grid></Border>
+</StackPanel></Border>
+<TextBlock Text="Инструменты" FontWeight="SemiBold" FontSize="18" Margin="1,12,0,8"/>
+<UniformGrid Columns="4" Height="40"><Button x:Name="SSH" Content="Войти по SSH" Background="#14605B" Foreground="White" Margin="0,0,7,0"/><Button x:Name="GPT" Content="GPT и SSH" Background="White" Margin="4,0,7,0"/><Button x:Name="ReportBtn" Content="Сохранить отчёт" Background="White" Margin="4,0,7,0"/><Button x:Name="Menu" Content="Меню консоли" Background="White" Margin="4,0,0,0"/></UniformGrid>
+<TextBlock x:Name="Footer" FontSize="12" Foreground="#50667E" TextWrapping="Wrap" Margin="1,11,0,0"/>
+</StackPanel></ScrollViewer></DockPanel></Window>

@@ -1,28 +1,41 @@
-﻿param([ValidateSet("Lite","Full","Both")][string]$Edition="Lite")
-$ErrorActionPreference="Stop"
-Set-Location -LiteralPath $PSScriptRoot
-$compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if(!(Test-Path $compiler)){throw "Install .NET Framework 4.8 (Windows x64)"}
-New-Item dist -ItemType Directory -Force | Out-Null
-foreach($kind in "Lite","Full"){
-    if($Edition -ne "Both" -and $Edition -ne $kind){continue}
-    $opts=@()
-    if($kind -eq "Full"){
-        $name="tailscale-setup-full-1.106.6.exe"
-        $pkg="vendor\$name"
-        New-Item vendor -ItemType Directory -Force | Out-Null
-        if(!(Test-Path $pkg)){
-            Invoke-WebRequest "https://pkgs.tailscale.com/stable/$name" -OutFile $pkg -UseBasicParsing
-        }
-        $sig=Get-AuthenticodeSignature $pkg
-        if($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch 'CN=Tailscale Inc\.'){throw "Check Tailscale signature"}
-        if((Get-FileHash $pkg).Hash -ne "AB034EFF1F5B85F0D0EF884DE7E9607178533E5D850207E77E2B4DBEDFCEB987"){throw "Check installer hash"}
-        $opts=@("/define:FULL","/resource:$pkg,TailscaleSetup")
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$dist = Join-Path $PSScriptRoot 'dist'
+New-Item -ItemType Directory -Path $dist -Force | Out-Null
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+function Expand-BuildPackage($name, $package, $version, $expected) {
+    $zip = "$dist\$name.zip"
+    if (!(Test-Path $zip)) {
+        $url = "https://api.nuget.org/v3-flatcontainer/$package/$version/$package.$version.nupkg"
+        & curl.exe -fsSL --proto '=https' --retry 2 $url -o "$zip.part"
+        if ($LASTEXITCODE) { throw "Download failed: $package" }
+        Move-Item -LiteralPath "$zip.part" -Destination $zip -Force
     }
-    $target="dist\Betrika-Portable-6.0-$kind.exe"
-    & $compiler /nologo /target:exe /platform:anycpu /optimize+ /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.ServiceProcess.dll @opts "/out:$target" Betrika.cs
-    if($LASTEXITCODE){throw "Compilation failed"}
-    & ".\$target" --self-test
-    if($LASTEXITCODE){throw "Self-test failed"}
-    Get-FileHash $target | Format-List Hash,Path
+    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw "Invalid package: $package" }
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, "$tools\$name")
+}
+
+$tools = Join-Path $dist ([guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tools | Out-Null
+try {
+    Expand-BuildPackage compiler microsoft.net.compilers.toolset 4.12.0 FE24EF31A6FFCB7C49383D2FD362763DEE291AD9B9D98CC0C19EF80203B99EBC
+    Expand-BuildPackage refs microsoft.netframework.referenceassemblies.net48 1.0.3 8A7E348538E7EB91351696911689F49E3D4F63F8BAB517432BBE159B8B1104A2
+    $refs = 'mscorlib','System','System.Core','System.Net.Http','System.Web.Extensions','System.Windows.Forms','System.ServiceProcess','System.Xaml','PresentationFramework','PresentationCore','WindowsBase','System.Drawing','System.Xml','System.Runtime.Serialization' |
+        ForEach-Object { "/r:$tools\refs\build\.NETFramework\v4.8\$_.dll" }
+    $file = 'Betrika-Portable-6.3-GUI.exe'
+    $xaml = [IO.File]::ReadAllText("$PSScriptRoot\Main.xaml").Replace([string][char]13,'')
+    [IO.File]::WriteAllText("$dist\Main.xaml",$xaml)
+    & "$tools\compiler\tasks\net472\csc.exe" /nologo /target:winexe /platform:anycpu /deterministic+ /optimize+ /debug- /noconfig /nostdlib+ /codepage:65001 @refs /resource:dist/Main.xaml,Main.xaml "/out:dist\$file" Betrika.cs UI.cs
+    if ($LASTEXITCODE) { throw 'Compilation failed' }
+    $test = Start-Process "$dist\$file" -ArgumentList '--ui-test' -WorkingDirectory $tools -PassThru -Wait -WindowStyle Hidden
+    if ($test.ExitCode) { throw "GUI self-test failed ($($test.ExitCode))" }
+    Get-Content "$tools\checks.txt" -Encoding UTF8
+    $hash = (Get-FileHash "$dist\$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $file" | Set-Content "$dist\SHA256SUMS.txt" -Encoding ASCII
+    Write-Output "$hash  $file"
+} finally {
+    if ((Split-Path $tools -Parent) -eq $dist -and (Split-Path $tools -Leaf) -match '^[a-f0-9]{32}$') {
+        Remove-Item -LiteralPath $tools -Recurse -Force
+    }
 }
