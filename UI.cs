@@ -71,7 +71,7 @@ internal static partial class Fleet {
    address=v?VpnIp():"";
    bool hasIP=address!="";
    Txt("IP").Text=hasIP?address:"Нет адреса";Btn("CopyIP").IsEnabled=hasIP;
-   Row("Vpn",app&&vpn=="не установлена"?"Частично":!app&&vpn=="не установлена"?"Не установлен":!app?"Нет клиента":SvcText(vpn),LabelState(vpn),app?Boot("Tailscale"):"",!app?"Скачать":!v?"Службы":!hasIP?"Войти":"Открыть",v&&hasIP);
+   Row("Vpn",app&&vpn=="не установлена"?"Частично":!app&&vpn=="не установлена"?"Не установлен":!app?"Нет клиента":SvcText(vpn),LabelState(vpn),app?Boot("Tailscale"):"",!app?"Установить":!v?"Службы":!hasIP?"Войти":"Открыть",v&&hasIP);
    Row("Server",SvcText(ss),LabelState(ss),server?Boot("sshd"):"",ss=="не установлена"?"Установить":ss=="Stopped"&&Boot("sshd")!="Отключена"?"Запустить":s?"Отпечатки":"Службы",s);
    Row("Client",InstallText(client),client?"Доступен":"Отсутствует",client?VersionOf(ClientPath):"Для входа по SSH",client?"Сведения":"Компоненты",client);
    Row("PS",InstallText(power),power?"Доступен":"Отсутствует",power?VersionOf(PowerPath):"Для диагностики",power?"Открыть":"Справка",power);
@@ -83,20 +83,12 @@ internal static partial class Fleet {
    Txt("Count").Foreground=Ink(good?"#08634D":"#894208");
    Txt("Hint").Text=!app?"Установите Tailscale для подключения к VPN.":!v?"Проверьте службу Tailscale в Windows.":!hasIP?"Войдите в Tailscale для получения VPN-адреса.":ss=="не установлена"?"Для входа на этот ПК установите OpenSSH Server.":!s?"Проверьте запуск службы OpenSSH Server.":!client?"Для исходящих подключений установите клиент OpenSSH.":!power?"Проверьте наличие Windows PowerShell.":"Обе службы работают. Все компоненты установлены.";
    Txt("Footer").Text=configError!=""?configError:"Показано состояние этого ПК. Вход по SSH проверяется отдельно.  "+(Endpoint==""?"Fleet не настроен.":"Fleet доступен в меню консоли.");
-   Txt("Stamp").Text="Проверено в "+DateTime.Now.ToString("HH:mm:ss");
+   if(win.IsLoaded)PollVpn();Txt("Stamp").Text="Проверено в "+DateTime.Now.ToString("HH:mm:ss");
  }
  static void LaunchSystem(string path,string args){
    Process.Start(new ProcessStartInfo(path,args){UseShellExecute=true,WorkingDirectory=Environment.SystemDirectory});
  }
  static void Services(){LaunchSystem(SystemTool("mmc.exe"),"services.msc");}
- static void VpnClick(){
-   string cli=LoginInfo().FileName;
-   if(!File.Exists(cli)){Capture(ShowInstaller);return;}
-   if(LocalService("Tailscale")!="Running"){Services();return;}
-   if(address==""&&ControlServer!=""&&configError==""){Child("--vpn");return;}
-   string ui=Path.Combine(Path.GetDirectoryName(cli),"tailscale-ipn.exe");
-   if(File.Exists(ui))LaunchSystem(ui,"");else Msg("Откройте Tailscale через меню «Пуск». Для своего Headscale задайте headscale в betrika.ini.");
- }
  static void ServerClick(){
    string st=LocalService("sshd");
    if(st=="не установлена")Capture(AskSsh);
@@ -112,7 +104,7 @@ internal static partial class Fleet {
    Link("VpnAct",VpnClick);Link("ServerAct",ServerClick);
    Link("ClientAct",()=>{if(File.Exists(ClientPath))Msg("OpenSSH Client  "+VersionOf(ClientPath)+"\n"+ClientPath+"\n\nДля входа на другой ПК используйте кнопку «Войти по SSH».");else LaunchSystem("ms-settings:optionalfeatures","");});
    Link("PSAct",()=>{if(File.Exists(PowerPath))LaunchSystem(PowerPath,"-NoProfile");else Msg("Проверьте системные компоненты Windows PowerShell 5.1.");});
-   Link("SSH",()=>Child("--login"));Link("GPT",()=>Child("--guided"));Link("Menu",()=>Child("--console"));
+   Link("Network",NetworkPanel);Link("SSH",()=>Child("--login"));Link("GPT",()=>Child("--guided"));Link("Menu",()=>Child("--console"));
    Link("ReportBtn",()=>Capture(ExportReport));
    RefreshPanel();
    tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};
@@ -124,7 +116,7 @@ internal static partial class Fleet {
  }
  static void CheckWindow(){
    if(Txt("Machine").Text!=Environment.MachineName||Txt("Count").Text.Length==0)throw new Exception("Invalid UI");
-   foreach(string id in new[]{"VpnAct","ServerAct","ClientAct","PSAct","SSH","GPT","Menu","ReportBtn","CopyIP","Refresh"})
+   foreach(string id in new[]{"VpnAct","ServerAct","ClientAct","PSAct","SSH","GPT","Menu","Network","ReportBtn","CopyIP","Refresh"})
      if(Btn(id).Content==null)throw new Exception(id);
    if(LabelState("Stopped")!="Остановлена"||SvcText("не установлена")!="Не установлен"||SvcText("нет данных")!="Не определено")throw new Exception("Status mapping");
    var root=(FrameworkElement)win.Content;
@@ -136,35 +128,38 @@ internal static partial class Fleet {
    using(var log=new StreamWriter("checks.txt")){
      log.WriteLine(Txt("Count").Text);
      foreach(string id in new[]{"Vpn","Server","Client","PS"})log.WriteLine(id+" "+Txt(id+"Install").Text+" "+Txt(id+"State").Text+" "+Txt(id+"Mode").Text);
-     Console.SetOut(log);SelfTest();
+     Console.SetOut(log);TestNetwork();SelfTest();
    }
  }
  [STAThread] static int Main(string[] args){
    bool test=args.Length==1&&args[0]=="--ui-test";
    try{
-     if(!test&&args.Length>0){
+     #if CONSOLE
+     if(args.Length==0)return Classic(args);
+#endif
+     if(!test&&args.Length>0&&args[0]!="--panel"){
        AllocConsole();
        if(args[0]=="--console")return Classic(new string[0]);
-       if(!new[]{"--login","--guided","--keys","--vpn"}.Contains(args[0]))return Classic(args);
+       if(!new[]{"--login","--guided","--keys"}.Contains(args[0]))return Classic(args);
        if(Elevated()||Process.GetCurrentProcess().SessionId==0||Console.IsInputRedirected)return 2;
-       Console.Title="Betrika Portable 6.3";
+       Console.Title="Betrika Portable 6.5";
        try{
          if(args[0]=="--keys")ShowHostKeys();
          else if(args[0]=="--login")AdminLogin();
          else {Configure();System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
-           if(args[0]=="--vpn")ConnectVpn();else GuidedSSH();}
+           GuidedSSH();}
        }catch(Exception e){Console.WriteLine("Действие прервано. "+e.GetType().Name);}
        Console.WriteLine("\nДля закрытия нажмите Enter.");Console.ReadLine();return 0;
      }
      if(!test&&(Elevated()||Process.GetCurrentProcess().SessionId==0)){MessageBox.Show("Запустите Betrika от обычного пользователя Windows.");return 2;}
-     try{Configure();}catch{Endpoint="";ControlServer="";configError="Проверьте betrika.ini рядом с EXE и перезапустите программу.";}
+     try{Configure();}catch{Endpoint="";ControlServer=Preset;configError="Проверьте betrika.ini рядом с EXE и перезапустите программу.";}
      var app=new Application();
      using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
        win=(Window)System.Windows.Markup.XamlReader.Load(stream);
      win.MaxHeight=SystemParameters.WorkArea.Height;
      Wire();
-     if(test){CheckWindow();return 0;}
-     return app.Run(win);
+     if(test){if(ControlServer=="")ControlServer="https://vpn.example.org";Paint(Inspect());CheckWindow();return 0;}
+     win.Loaded+=delegate{PollVpn();};return app.Run(win);
    }catch(Exception ex){
      if(test)File.WriteAllText("failure.txt",ex.ToString());else MessageBox.Show(ex.Message,"Betrika Portable");
      return 1;

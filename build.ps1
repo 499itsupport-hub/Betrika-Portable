@@ -23,17 +23,30 @@ try {
     Expand-BuildPackage refs microsoft.netframework.referenceassemblies.net48 1.0.3 8A7E348538E7EB91351696911689F49E3D4F63F8BAB517432BBE159B8B1104A2
     $refs = 'mscorlib','System','System.Core','System.Net.Http','System.Web.Extensions','System.Windows.Forms','System.ServiceProcess','System.Xaml','PresentationFramework','PresentationCore','WindowsBase','System.Drawing','System.Xml','System.Runtime.Serialization' |
         ForEach-Object { "/r:$tools\refs\build\.NETFramework\v4.8\$_.dll" }
-    $file = 'Betrika-Portable-6.3-GUI.exe'
-    $xaml = [IO.File]::ReadAllText("$PSScriptRoot\Main.xaml").Replace([string][char]13,'')
-    [IO.File]::WriteAllText("$dist\Main.xaml",$xaml)
-    & "$tools\compiler\tasks\net472\csc.exe" /nologo /target:winexe /platform:anycpu /deterministic+ /optimize+ /debug- /noconfig /nostdlib+ /codepage:65001 @refs /resource:dist/Main.xaml,Main.xaml "/out:dist\$file" Betrika.cs UI.cs
-    if ($LASTEXITCODE) { throw 'Compilation failed' }
-    $test = Start-Process "$dist\$file" -ArgumentList '--ui-test' -WorkingDirectory $tools -PassThru -Wait -WindowStyle Hidden
-    if ($test.ExitCode) { throw "GUI self-test failed ($($test.ExitCode))" }
-    Get-Content "$tools\checks.txt" -Encoding UTF8
-    $hash = (Get-FileHash "$dist\$file" -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $file" | Set-Content "$dist\SHA256SUMS.txt" -Encoding ASCII
-    Write-Output "$hash  $file"
+    $hashes = @()
+    foreach ($resource in 'Main.xaml','Access.ps1') {
+        $source = [IO.File]::ReadAllText("$PSScriptRoot\$resource").Replace([string][char]13,'')
+        [IO.File]::WriteAllText("$dist\$resource",$source)
+    }
+    & ([scriptblock]::Create([IO.File]::ReadAllText("$dist\Access.ps1"))) -Operation fixture
+    foreach ($kind in 'GUI','Console') {
+        $file = "Betrika-Portable-6.5-$kind.exe"
+        $target = '/target:winexe'
+        $define = '/define:GUI'
+        if ($kind -eq 'Console') {
+            $target = '/target:exe'
+            $define = '/define:CONSOLE'
+        }
+        & "$tools\compiler\tasks\net472\csc.exe" /nologo $target $define /platform:anycpu /deterministic+ /optimize+ /debug- /noconfig /nostdlib+ /codepage:65001 @refs /resource:dist/Main.xaml,Main.xaml /resource:dist/Access.ps1,Access.ps1 "/out:dist\$file" Betrika.cs UI.cs Network.cs Access.cs
+        if ($LASTEXITCODE) { throw 'Compilation failed' }
+        $test = Start-Process "$dist\$file" -ArgumentList '--ui-test' -WorkingDirectory $tools -PassThru -Wait -WindowStyle Hidden
+        if ($test.ExitCode) { throw "UI self-test failed ($($test.ExitCode))" }
+        Get-Content "$tools\checks.txt" -Encoding UTF8
+        $hash = (Get-FileHash "$dist\$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hashes += "$hash  $file"
+    }
+    $hashes | Set-Content "$dist\SHA256SUMS.txt" -Encoding ASCII
+    $hashes
 } finally {
     if ((Split-Path $tools -Parent) -eq $dist -and (Split-Path $tools -Leaf) -match '^[a-f0-9]{32}$') {
         Remove-Item -LiteralPath $tools -Recurse -Force

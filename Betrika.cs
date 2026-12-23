@@ -13,11 +13,9 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-[assembly:System.Reflection.AssemblyVersion("6.3.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("6.3.0.0")]
-
+[assembly:System.Reflection.AssemblyVersion("6.5.0.0")]
 internal static partial class Fleet {
-  static string Endpoint="", ControlServer="", Model="gpt-4.1-mini";
+  static string Endpoint="", ControlServer=Preset, Model="gpt-4.1-mini";
   static string Server(string url,bool vpn){
     if(String.IsNullOrEmpty(url))return "";
     Uri u;
@@ -46,7 +44,7 @@ internal static partial class Fleet {
   }
   static string Report(){
     var os=FileVersionInfo.GetVersionInfo(Path.Combine(Environment.SystemDirectory,"kernel32.dll"));
-    return "Betrika Portable 6.3 / "+Edition+
+    return "Betrika Portable 6.5 / "+Edition+
       "\r\nWindows build: "+os.FileBuildPart+
       "\r\n64-bit OS: "+Environment.Is64BitOperatingSystem+
       "\r\nOpenSSH Server: "+LocalService("sshd")+
@@ -297,8 +295,8 @@ internal static partial class Fleet {
   }
   static void AskSsh(){
     Console.WriteLine(OfferSsh(()=>LocalService("sshd"),()=>System.Windows.Forms.MessageBox.Show(
-      "Установить Microsoft OpenSSH Server на "+Environment.MachineName+"?\r\n\r\nWindows добавит компонент удалённого входа и может открыть входящий порт TCP 22 в брандмауэре. Компонент останется после закрытия программы.\r\n\r\nУстановка не запускает службу и не добавляет ключи. Для передачи файлов установка не требуется.",
-      "Betrika 6.3 — установка OpenSSH Server",System.Windows.Forms.MessageBoxButtons.YesNo,
+      "Установить Microsoft OpenSSH Server на "+Environment.MachineName+"?\r\n\r\nWindows добавит компонент удалённого входа и может открыть входящий порт TCP 22 в брандмауэре. До запуска службы проверьте область правила в wf.msc и ограничьте доступ. Компонент останется после закрытия программы.\r\n\r\nУстановка не запускает службу и не добавляет ключи. Для передачи файлов установка не требуется.",
+      "Betrika 6.5 — установка OpenSSH Server",System.Windows.Forms.MessageBoxButtons.YesNo,
       System.Windows.Forms.MessageBoxIcon.Warning,System.Windows.Forms.MessageBoxDefaultButton.Button2)
       ==System.Windows.Forms.DialogResult.Yes,InstallComponent));
   }
@@ -350,7 +348,7 @@ internal static partial class Fleet {
     string service="sshd";
     Console.WriteLine(RequestLocalStart(()=>LocalService(service),()=>System.Windows.Forms.MessageBox.Show(
       "Запустить службу "+service+" на "+Environment.MachineName+"?\r\n\r\nВозможность удалённого входа зависит от действующих настроек Windows. Служба продолжит работать после выхода из Betrika. Остановить её можно в приложении «Службы» Windows.\r\n\r\nТип запуска, ключи и правила брандмауэра не изменятся.",
-      "Betrika 6.3 — запустить "+service,System.Windows.Forms.MessageBoxButtons.YesNo,
+      "Betrika 6.5 — запустить "+service,System.Windows.Forms.MessageBoxButtons.YesNo,
       System.Windows.Forms.MessageBoxIcon.Warning,System.Windows.Forms.MessageBoxDefaultButton.Button2)
       ==System.Windows.Forms.DialogResult.Yes,StartLocalService));
   }
@@ -366,20 +364,18 @@ internal static partial class Fleet {
     Assert(RequestLocalStart(()=>calls==0?"Stopped":"Running",()=>true,()=>{calls++;return 0;}).Contains("запущена")&&calls==1);
     Console.WriteLine("9 simulated service start checks passed.");
   }
-  const string Edition="GUI";
+  const string Edition="Lite";
   const string InstallLabel="[T] Открыть загрузку Tailscale на сайте производителя";
   const string DownloadPage="https://tailscale.com/download/windows";
   static void ShowInstaller(){
-    if(System.Windows.Forms.MessageBox.Show("Открыть официальный сайт Tailscale в браузере? Установщик нужно скачать и запустить самостоятельно.",
-      "Betrika 6.3",System.Windows.Forms.MessageBoxButtons.YesNo,System.Windows.Forms.MessageBoxIcon.Question,
-      System.Windows.Forms.MessageBoxDefaultButton.Button2)!=System.Windows.Forms.DialogResult.Yes)return;
+    if(System.Windows.Forms.MessageBox.Show("Открыть официальный сайт Tailscale?","Betrika",System.Windows.Forms.MessageBoxButtons.YesNo,System.Windows.Forms.MessageBoxIcon.Question,System.Windows.Forms.MessageBoxDefaultButton.Button2)!=System.Windows.Forms.DialogResult.Yes)return;
     Process.Start(new ProcessStartInfo(DownloadPage){UseShellExecute=true});
   }
 
   static void TestPackage(){
     Assert(typeof(Fleet).Assembly.GetManifestResourceStream("TailscaleSetup")==null);
     Assert(new Uri(DownloadPage).Host=="tailscale.com");
-    Console.WriteLine("GUI distribution checks passed.");
+    Console.WriteLine("Lite distribution checks passed.");
 
   }
 
@@ -388,24 +384,6 @@ internal static partial class Fleet {
     string root=Environment.GetEnvironmentVariable("ProgramW6432")??Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
     return new ProcessStartInfo(Path.Combine(root,@"Tailscale\tailscale.exe"),
       "login --login-server="+ControlServer+" --accept-dns=false --accept-routes=false --shields-up --timeout=5m"){UseShellExecute=false};
-  }
-  static void ConnectVpn(){
-    if(ControlServer==""){Console.WriteLine("Задайте headscale в betrika.ini или войдите через приложение Tailscale.");return;}
-    var info=LoginInfo();
-    if(!File.Exists(info.FileName)){
-      Console.WriteLine("Сначала установите Tailscale клавишей T.");return;
-    }
-    if(System.Windows.Forms.MessageBox.Show(
-      "Войти с ПК "+Environment.MachineName+" на Headscale?\r\n"+ControlServer+
-      "\r\n\r\nTailscale может переключить активную сеть. Подключение может остаться после закрытия Betrika. Входящие соединения через VPN заблокированы. Для регистрации потребуется одобрение администратора.",
-      "Betrika 6.3 — Headscale",System.Windows.Forms.MessageBoxButtons.YesNo,
-      System.Windows.Forms.MessageBoxIcon.Question,System.Windows.Forms.MessageBoxDefaultButton.Button2)
-      !=System.Windows.Forms.DialogResult.Yes)return;
-    Console.WriteLine("Следуйте инструкциям Tailscale. Если появилась ссылка, откройте её в браузере. Код Betrika используется отдельно.");
-    using(var p=Process.Start(info)){
-      p.WaitForExit();
-      Console.WriteLine(p.ExitCode==0?"Tailscale завершил вход через Headscale.":"Вход не завершён. Проверьте службу Tailscale и подтверждение регистрации. Код: "+p.ExitCode);
-    }
   }
   static void TestVpn(){
     var i=LoginInfo();
@@ -426,12 +404,7 @@ internal static partial class Fleet {
     }catch(System.Net.NetworkInformation.NetworkInformationException){}
     return "";
   }
-  static void LocalStatus(){
-    string ip=VpnIp();
-    Console.WriteLine("ПК: "+Environment.MachineName+"   |   Windows: "+Environment.UserName);
-    Console.WriteLine("OpenSSH: "+LocalService("sshd")+"   |   Tailscale: "+LocalService("Tailscale"));
-    Console.WriteLine("VPN IPv4: "+(ip==""?"нет адреса":ip)+"   |   Вход по SSH проверяется отдельно.");
-  }
+  static void LocalStatus(){Console.WriteLine(Summary());}
   static bool LoginTarget(string host,string user){
     if(String.IsNullOrEmpty(host)||host.Length>253||String.IsNullOrEmpty(user)||user.Length>128)return false;
     if(!Regex.IsMatch(user,@"\A(?:[\p{L}\d_][\p{L}\d_.-]*\\)?[\p{L}\d_][\p{L}\d_.-]*(?:@[\p{L}\d][\p{L}\d.-]*)?\z"))return false;
@@ -479,22 +452,7 @@ internal static partial class Fleet {
       else Console.WriteLine("SSH завершён. Код выхода: "+p.ExitCode);
     }
   }
-  static void ShowHostKeys(){
-    string tool=Path.Combine(Environment.SystemDirectory,@"OpenSSH\ssh-keygen.exe");
-    if(!File.Exists(tool)){Console.WriteLine("Нет штатного ssh-keygen.exe.");return;}
-    string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"ssh");
-    bool found=false;
-    Console.WriteLine("Стандартные открытые ключи этого ПК: "+Environment.MachineName);
-    foreach(string alg in new[]{"ed25519","ecdsa","rsa"}){
-      string file=Path.Combine(dir,"ssh_host_"+alg+"_key.pub");
-      if(!File.Exists(file))continue;
-      using(var p=Process.Start(new ProcessStartInfo(tool,"-l -E sha256 -f \""+file+"\""){
-        UseShellExecute=false,WorkingDirectory=Environment.SystemDirectory})){
-        p.WaitForExit();found|=p.ExitCode==0;
-      }
-    }
-    if(!found)Console.WriteLine("Стандартные открытые ключи недоступны. Отложите вход до сверки с администратором.");
-  }
+  static void ShowHostKeys(){ Wizard("keys"); }
   static void TestAdminLogin(){
     foreach(var host in new[]{"-V","bad host","host;echo","host\"","x\n","u@h","192.0.2.999","a..b","127.1"})
       Assert(!LoginTarget(host,"test"));
@@ -621,15 +579,12 @@ internal static partial class Fleet {
   static void SetupMenu(){
     while(true){
       Console.WriteLine();
-      Console.WriteLine("BETRIKA PORTABLE   /   6.3 "+Edition);
+      Console.WriteLine("BETRIKA PORTABLE   /   6.5 "+Edition);
       LocalStatus();
+      Console.WriteLine("[N] SSH и VPN • диагностика и правила   [V] Открыть панель VPN");
       Console.WriteLine("[P] GPT и SSH — диск C и служба печати");
       Console.WriteLine("[A] Вход на другой ПК по SSH (пароль Windows)   [K] Отпечатки этого ПК");
       Console.WriteLine();
-      if(!File.Exists(LoginInfo().FileName))Console.WriteLine(InstallLabel);
-      else if(ControlServer=="")Console.WriteLine("Для своего Headscale задайте headscale в betrika.ini.");
-      else if(VpnIp()=="")Console.WriteLine("[V] Войти в Headscale");
-      else Console.WriteLine("[V] Повторный вход в VPN (только для смены профиля)");
       string ssh=LocalService("sshd");
       if(ssh=="не установлена")Console.WriteLine("[S] Установить OpenSSH Server");
       else if(ssh=="Stopped")Console.WriteLine("[H] Запустить OpenSSH Server");
@@ -652,8 +607,9 @@ internal static partial class Fleet {
         }
         else if(key==ConsoleKey.A)AdminLogin();
         else if(key==ConsoleKey.K)ShowHostKeys();
-        else if(key==ConsoleKey.V)ConnectVpn();
-        else if(key==ConsoleKey.T&&!File.Exists(LoginInfo().FileName))ShowInstaller();
+        else if(key==ConsoleKey.V)Child("--panel");
+        else if(key==ConsoleKey.N)NetworkPanel();
+
         else if(key==ConsoleKey.H&&ssh=="Stopped")LocalStartMenu();
         else if(key==ConsoleKey.S&&ssh=="не установлена")AskSsh();
       }catch(System.ComponentModel.Win32Exception e){Console.WriteLine("Действие отменено или недоступно. Код Windows: "+e.NativeErrorCode);}
@@ -666,7 +622,7 @@ internal static partial class Fleet {
   static bool ConfirmLocal(string name,string code){
     return System.Windows.Forms.MessageBox.Show(
       "Администратор одобрил заявку "+code+" для "+name+".\r\nРазрешить сеанс Betrika, только если вы сами передали этот код администратору?\r\n\r\nФайлы и диагностика потребуют отдельных подтверждений. Доступ SSH этим решением не выдаётся.\r\n\r\nДля завершения закройте окно клиента.",
-      "Betrika 6.3 — подтверждение сеанса",System.Windows.Forms.MessageBoxButtons.YesNo,
+      "Betrika 6.5 — подтверждение сеанса",System.Windows.Forms.MessageBoxButtons.YesNo,
       System.Windows.Forms.MessageBoxIcon.Question,System.Windows.Forms.MessageBoxDefaultButton.Button2)
       ==System.Windows.Forms.DialogResult.Yes;
   }
@@ -682,7 +638,7 @@ internal static partial class Fleet {
     Assert(CheckConsent(()=>10,()=>true,()=>"approved"));
     Console.WriteLine("7 simulated local consent checks passed.");
   }
-  static void SelfTest() { TestGuided(); TestAdminLogin(); TestPublic(); TestVpn(); TestPackage(); TestLocalStart(); ConsentTests(); TestSsh();
+  static void SelfTest() { AccessTest(); TestGuided(); TestAdminLogin(); TestPublic(); TestVpn(); TestPackage(); TestLocalStart(); ConsentTests(); TestSsh();
     var a=GenerateKey();var b=GenerateKey();
     Assert(a.Length==64&&a!=b);
     Assert(State(Json.DeserializeObject("{\"id\":\"0123456789abcdef0123456789abcdef\",\"code\":\"00000638\",\"state\":\"pending\"}") as Dictionary<string,object>,true)=="pending");
@@ -709,7 +665,7 @@ internal static partial class Fleet {
         using(var me=WindowsIdentity.GetCurrent())
           if(Process.GetCurrentProcess().SessionId==0||new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)||Console.IsInputRedirected)
             throw new InvalidOperationException("Run visibly in your normal Windows desktop session, not as administrator");
-        Console.Title="Betrika Portable v6.3";
+        Console.Title="Betrika Portable v6.5";
         try{SetupMenu();}catch(OperationCanceledException){return 0;}
         if(setup)return 0;
         string name=Environment.MachineName;
