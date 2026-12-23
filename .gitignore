@@ -1,0 +1,11 @@
+dist/
+vendor/
+*.exe
+*.zip
+*.dpapi
+*.pub
+*.key
+*.pem
+.env*
+betrika.ini
+Betrika-report*.txt
