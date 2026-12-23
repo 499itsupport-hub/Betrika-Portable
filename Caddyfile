@@ -1,0 +1,17 @@
+{$VPN_DOMAIN} {
+	@private path /api /api/* /swagger* /debug* /metrics* /grpc*
+	respond @private 404
+	reverse_proxy headscale:8080
+}
+
+{$FLEET_DOMAIN} {
+	handle_path /fleet/* {
+		request_body {
+			max_size 10485760
+		}
+		reverse_proxy fleet:8080
+	}
+	handle {
+		respond 404
+	}
+}

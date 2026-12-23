@@ -1,0 +1,41 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      VPN_DOMAIN: ${VPN_DOMAIN:?Set VPN_DOMAIN in .env}
+      FLEET_DOMAIN: ${FLEET_DOMAIN:?Set FLEET_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    depends_on: [headscale, fleet]
+  headscale:
+    image: headscale/headscale:0.29.9
+    command: serve
+    restart: unless-stopped
+    environment:
+      HEADSCALE_SERVER_URL: https://${VPN_DOMAIN:?Set VPN_DOMAIN in .env}
+    volumes:
+      - ./headscale.yaml:/etc/headscale/config.yaml:ro
+      - ./policy.hujson:/etc/headscale/policy.hujson:ro
+      - network_state:/var/lib/headscale
+  fleet:
+    image: python:3.14-slim
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+    mem_limit: 768m
+    pids_limit: 64
+    volumes:
+      - ./fleet.py:/fleet.py:ro
+    command: ["python", "-B", "/fleet.py", "serve"]
+volumes:
+  certificates:
+  caddy_config:
+  network_state:
